@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Absensi Online - SMAN 1 DRAMAGA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            @apply bg-gray-100 text-gray-800 transition-colors duration-300;
+        }
+        .dark body {
+            @apply bg-gray-900 text-gray-200;
+        }
+        .view {
+            display: none;
+        }
+        .active-view {
+            display: block;
+        }
+        /* Custom styles for better UX */
+        .btn-primary {
+            @apply bg-blue-600 text-white hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 transition-transform transform hover:scale-105;
+        }
+        .btn-secondary {
+            @apply bg-gray-200 text-gray-800 hover:bg-gray-300 focus:ring-4 focus:ring-gray-200;
+        }
+        .dark .btn-secondary {
+             @apply bg-gray-700 text-gray-200 hover:bg-gray-600;
+        }
+        .btn-danger {
+            @apply bg-red-600 text-white hover:bg-red-700 focus:ring-4 focus:ring-red-300;
+        }
+        .card {
+            @apply bg-white p-6 rounded-xl shadow-md transition-colors duration-300;
+        }
+        .dark .card {
+            @apply bg-gray-800 border border-gray-700;
+        }
+        .input-field {
+            @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-300;
+        }
+        .dark .input-field {
+            @apply bg-gray-700 border-gray-600 text-white;
+        }
+        .modal-backdrop {
+            @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
+        }
+        .modal-content {
+            @apply bg-white p-8 rounded-xl shadow-lg w-full max-w-md transition-transform transform scale-95;
+        }
+        .dark .modal-content {
+             @apply bg-gray-800;
+        }
+        .modal-backdrop:not(.hidden) .modal-content {
+            @apply scale-100;
+        }
+        .stat-card {
+            @apply bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg text-center;
+        }
+        .dark .stat-card {
+             @apply from-gray-700 to-gray-800;
+        }
+        /* Dark mode toggle */
+        .theme-switch-wrapper {
+            display: flex;
+            align-items: center;
+        }
+        .theme-switch {
+            display: inline-block;
+            height: 24px;
+            position: relative;
+            width: 48px;
+        }
+        .theme-switch input {
+            display:none;
+        }
+        .slider {
+            background-color: #ccc;
+            bottom: 0;
+            cursor: pointer;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            background-color: #fff;
+            bottom: 4px;
+            content: "";
+            height: 16px;
+            left: 4px;
+            position: absolute;
+            transition: .4s;
+            width: 16px;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="container mx-auto p-4 md:p-8">
+
+        <!-- Login View -->
+        <div id="login-view" class="view active-view max-w-lg mx-auto">
+            <div class="text-center mb-8">
+                <img src="https://placehold.co/100x100/3B82F6/FFFFFF?text=LOGO" alt="Logo SMAN 1 DRAMAGA" class="mx-auto mb-4 rounded-full">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">SMAN 1 DRAMAGA</h1>
+                <p class="text-gray-600 dark:text-gray-400">Aplikasi Absensi Online</p>
+            </div>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-center mb-6">Login</h2>
+                <div id="login-error" class="text-red-500 text-center mb-4 hidden"></div>
+                <form id="login-form">
+                    <div class="mb-4">
+                        <label for="username" class="block mb-2 font-medium">Username</label>
+                        <input type="text" id="username" class="input-field" required>
+                    </div>
+                    <div class="mb-6">
+                        <label for="password" class="block mb-2 font-medium">Password</label>
+                        <input type="password" id="password" class="input-field" required>
+                    </div>
+                    <button type="submit" class="w-full btn-primary font-bold py-3 rounded-lg">Login</button>
+                </form>
+                <p class="text-center mt-6 text-sm">
+                    Belum punya akun? <a href="#" id="show-register-link" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Daftar di sini</a>
+                </p>
+            </div>
+            <p class="text-center text-gray-500 mt-4 text-sm">
+                Aplikasi ini tidak menggunakan database. Data akan reset jika halaman dimuat ulang.
+            </p>
+        </div>
+
+        <!-- Register View -->
+        <div id="register-view" class="view max-w-lg mx-auto">
+             <div class="text-center mb-8">
+                <img src="https://placehold.co/100x100/3B82F6/FFFFFF?text=LOGO" alt="Logo SMAN 1 DRAMAGA" class="mx-auto mb-4 rounded-full">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">SMAN 1 DRAMAGA</h1>
+                <p class="text-gray-600 dark:text-gray-400">Pendaftaran Akun Baru</p>
+            </div>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-center mb-6">Registrasi</h2>
+                <div id="register-error" class="text-red-500 text-center mb-4 hidden"></div>
+                 <div id="register-success" class="text-green-600 text-center mb-4 hidden"></div>
+                <form id="register-form">
+                    <div class="mb-4">
+                        <label for="register-name" class="block mb-2 font-medium">Nama Lengkap</label>
+                        <input type="text" id="register-name" class="input-field" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="register-username" class="block mb-2 font-medium">Username</label>
+                        <input type="text" id="register-username" class="input-field" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="register-password" class="block mb-2 font-medium">Password</label>
+                        <input type="password" id="register-password" class="input-field" required>
+                    </div>
+                     <div class="mb-4">
+                        <label for="register-role" class="block mb-2 font-medium">Daftar Sebagai</label>
+                        <select id="register-role" class="input-field" required>
+                            <option value="siswa">Siswa</option>
+                            <option value="walikelas">Wali Kelas</option>
+                        </select>
+                    </div>
+                    <div class="mb-4" id="register-class-container">
+                        <label for="register-class" class="block mb-2 font-medium">Kelas</label>
+                        <input type="text" id="register-class" class="input-field" placeholder="Contoh: 10-A" required>
+                    </div>
+                    <button type="submit" class="w-full btn-primary font-bold py-3 rounded-lg">Daftar</button>
+                </form>
+                 <p class="text-center mt-6 text-sm">
+                    Sudah punya akun? <a href="#" id="show-login-link" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Login di sini</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Main App Container (after login) -->
+        <div id="main-app" class="hidden">
+            <header class="bg-white dark:bg-gray-800 shadow-md rounded-xl p-4 mb-8 flex justify-between items-center transition-colors duration-300">
+                <div class="flex items-center">
+                    <img id="header-profile-pic" src="" alt="Profile" class="w-12 h-12 rounded-full mr-4 object-cover">
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900 dark:text-white">SMAN 1 DRAMAGA</h1>
+                        <p id="user-info" class="text-sm text-gray-600 dark:text-gray-400"></p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="theme-switch-wrapper">
+                        <label class="theme-switch" for="theme-toggle">
+                            <input type="checkbox" id="theme-toggle" />
+                            <div class="slider round"></div>
+                        </label>
+                    </div>
+                    <button id="logout-btn" class="btn-secondary px-4 py-2 rounded-lg font-medium">Logout</button>
+                </div>
+            </header>
+
+            <main>
+                <!-- Student Dashboard -->
+                <div id="siswa-dashboard" class="view">
+                    <div id="attendance-reminder" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-6 rounded-md" role="alert">
+                      <p class="font-bold">Pengingat</p>
+                      <p>Anda belum melakukan absensi hari ini. Silakan check-in sekarang.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                         <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-hadir">0</h3>
+                            <p>Hadir Bulan Ini</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-izin">0</h3>
+                            <p>Izin Bulan Ini</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-sakit">0</h3>
+                            <p>Sakit Bulan Ini</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div id="check-in-container" class="bg-blue-50 dark:bg-gray-700 p-6 rounded-lg mb-8 text-center">
+                            <h3 class="text-xl font-semibold mb-2">Presensi Hari Ini</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-4" id="current-date"></p>
+                            <div id="attendance-actions-container">
+                                <div class="flex justify-center space-x-3">
+                                    <button id="hadir-btn" class="btn-primary px-6 py-3 rounded-lg font-bold text-lg">Hadir</button>
+                                    <button id="izin-btn" class="btn-secondary px-6 py-3 rounded-lg font-bold text-lg">Izin</button>
+                                    <button id="sakit-btn" class="btn-secondary px-6 py-3 rounded-lg font-bold text-lg">Sakit</button>
+                                </div>
+                            </div>
+                            <div id="checkout-action-container" class="hidden">
+                                 <button id="check-out-btn" class="btn-danger px-8 py-3 rounded-lg font-bold text-lg">Check-out</button>
+                            </div>
+                            <div id="check-in-message" class="mt-4 text-green-600 dark:text-green-400 font-medium"></div>
+                        </div>
+
+                        <h3 class="text-xl font-bold mb-4">Riwayat Presensi</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white dark:bg-gray-800">
+                                <thead class="bg-gray-200 dark:bg-gray-700">
+                                    <tr>
+                                        <th class="py-2 px-4 text-left">Tanggal</th>
+                                        <th class="py-2 px-4 text-left">Check-in</th>
+                                        <th class="py-2 px-4 text-left">Check-out</th>
+                                        <th class="py-2 px-4 text-left">Status</th>
+                                        <th class="py-2 px-4 text-left">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="siswa-history-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wali Kelas Dashboard -->
+                <div id="walikelas-dashboard" class="view">
+                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                         <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-class-total">0</h3>
+                            <p>Total Siswa</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-class-present">0</h3>
+                            <p>Siswa Hadir Hari Ini</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-class-percentage">0%</h3>
+                            <p>Persentase Kehadiran</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                            <h2 class="text-2xl font-bold mb-4 md:mb-0">Dashboard Wali Kelas - Kelas <span id="homeroom-class-title"></span></h2>
+                            <div class="flex items-center space-x-2">
+                                <input type="date" id="filter-date" class="input-field w-auto">
+                                <button id="export-csv-btn" class="btn-secondary px-4 py-2 rounded-lg">Export CSV</button>
+                                <button id="export-pdf-btn" class="btn-secondary px-4 py-2 rounded-lg">Export PDF</button>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white dark:bg-gray-800">
+                                <thead class="bg-gray-200 dark:bg-gray-700">
+                                    <tr>
+                                        <th class="py-2 px-4 text-left">Nama Siswa</th>
+                                        <th class="py-2 px-4 text-left">Check-in</th>
+                                        <th class="py-2 px-4 text-left">Check-out</th>
+                                        <th class="py-2 px-4 text-left">Status</th>
+                                        <th class="py-2 px-4 text-left">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="walikelas-rekap-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Dashboard -->
+                <div id="admin-dashboard" class="view">
+                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                         <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-total-users">0</h3>
+                            <p>Total Pengguna</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-total-students">0</h3>
+                            <p>Total Siswa</p>
+                        </div>
+                        <div class="md:col-span-1 stat-card">
+                            <h3 class="text-4xl font-bold" id="stat-total-teachers">0</h3>
+                            <p>Total Wali Kelas</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold">Manajemen Pengguna</h3>
+                                <button id="add-user-btn" class="btn-primary px-4 py-2 rounded-lg">Tambah Pengguna</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full bg-white dark:bg-gray-800">
+                                    <thead class="bg-gray-200 dark:bg-gray-700">
+                                        <tr>
+                                            <th class="py-2 px-4 text-left">Nama</th>
+                                            <th class="py-2 px-4 text-left">Username</th>
+                                            <th class="py-2 px-4 text-left">Role</th>
+                                            <th class="py-2 px-4 text-left">Kelas</th>
+                                            <th class="py-2 px-4 text-left">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-user-table"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Modals -->
+        <div id="modal-container" class="hidden">
+            <!-- Selfie Modal -->
+            <div id="selfie-modal" class="modal-backdrop hidden">
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4">Verifikasi Selfie</h3>
+                    <div class="relative bg-black rounded-lg overflow-hidden mb-4">
+                        <video id="selfie-video" class="w-full h-auto" autoplay playsinline></video>
+                        <canvas id="selfie-canvas" class="hidden"></canvas>
+                    </div>
+                    <p id="selfie-error" class="text-red-500 text-center mb-4 hidden"></p>
+                    <div class="flex justify-center">
+                        <button id="capture-selfie-btn" class="btn-primary px-8 py-3 rounded-lg font-bold">Ambil Foto</button>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Attendance Detail Modal -->
+            <div id="detail-modal" class="modal-backdrop hidden">
+                <div class="modal-content">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-xl font-bold mb-4">Detail Absensi</h3>
+                        <button onclick="app.closeModal('detail-modal')" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 text-3xl leading-none">&times;</button>
+                    </div>
+                    <div id="detail-content"></div>
+                </div>
+            </div>
+
+            <!-- Izin/Sakit Modal -->
+            <div id="izin-sakit-modal" class="modal-backdrop hidden">
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4">Pengajuan Izin / Sakit</h3>
+                    <form id="izin-sakit-form">
+                        <div class="mb-4">
+                            <label for="izin-status" class="block mb-2 font-medium">Status</label>
+                            <select id="izin-status" class="input-field">
+                                <option value="Izin">Izin</option>
+                                <option value="Sakit">Sakit</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="izin-reason" class="block mb-2 font-medium">Alasan</label>
+                            <textarea id="izin-reason" class="input-field" rows="3" required></textarea>
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" class="btn-secondary px-4 py-2 rounded-lg" onclick="app.closeModal('izin-sakit-modal')">Batal</button>
+                            <button type="submit" class="btn-primary px-4 py-2 rounded-lg">Kirim</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Edit Attendance Modal -->
+            <div id="edit-attendance-modal" class="modal-backdrop hidden">
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4">Edit Presensi</h3>
+                    <form id="edit-attendance-form">
+                        <input type="hidden" id="edit-record-id">
+                        <div class="mb-4">
+                            <p><strong>Siswa:</strong> <span id="edit-student-name"></span></p>
+                            <p><strong>Tanggal:</strong> <span id="edit-record-date"></span></p>
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-status" class="block mb-2 font-medium">Status</label>
+                            <select id="edit-status" class="input-field">
+                                <option value="Hadir">Hadir</option>
+                                <option value="Izin">Izin</option>
+                                <option value="Sakit">Sakit</option>
+                                <option value="Alfa">Alfa</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-reason" class="block mb-2 font-medium">Keterangan</label>
+                            <textarea id="edit-reason" class="input-field" rows="3"></textarea>
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" class="btn-secondary px-4 py-2 rounded-lg" onclick="app.closeModal('edit-attendance-modal')">Batal</button>
+                            <button type="submit" class="btn-primary px-4 py-2 rounded-lg">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Add/Edit User Modal -->
+            <div id="user-form-modal" class="modal-backdrop hidden">
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4" id="user-form-title">Tambah Pengguna</h3>
+                    <form id="user-form">
+                        <input type="hidden" id="user-id">
+                        <div class="mb-4">
+                            <label for="user-name" class="block mb-2 font-medium">Nama Lengkap</label>
+                            <input type="text" id="user-name" class="input-field" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="user-username" class="block mb-2 font-medium">Username</label>
+                            <input type="text" id="user-username" class="input-field" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="user-password" class="block mb-2 font-medium">Password</label>
+                            <input type="password" id="user-password" class="input-field">
+                            <small class="text-gray-500">Kosongkan jika tidak ingin mengubah password.</small>
+                        </div>
+                        <div class="mb-4">
+                            <label for="user-role" class="block mb-2 font-medium">Role</label>
+                            <select id="user-role" class="input-field" required>
+                                <option value="siswa">Siswa</option>
+                                <option value="walikelas">Wali Kelas</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-4" id="user-class-container">
+                            <label for="user-class" class="block mb-2 font-medium">Kelas</label>
+                            <input type="text" id="user-class" class="input-field" placeholder="Contoh: 10-A">
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button type="button" class="btn-secondary px-4 py-2 rounded-lg" onclick="app.closeModal('user-form-modal')">Batal</button>
+                            <button type="submit" class="btn-primary px-4 py-2 rounded-lg">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function AttendanceApp() {
+        this.users = [
+            { id: 1, username: 'admin', password: 'password', role: 'admin', name: 'Admin Sekolah', profilePic: 'https://placehold.co/100x100/FFC107/000000?text=A' },
+            { id: 2, username: 'walikelasA', password: 'password', role: 'walikelas', name: 'Budi Santoso', homeroomClass: '10-A', profilePic: 'https://placehold.co/100x100/4CAF50/FFFFFF?text=BS' },
+            { id: 3, username: 'walikelasB', password: 'password', role: 'walikelas', name: 'Siti Aminah', homeroomClass: '10-B', profilePic: 'https://placehold.co/100x100/E91E63/FFFFFF?text=SA' },
+            { id: 4, username: 'siswa1', password: 'password', role: 'siswa', name: 'Adi Saputra', class: '10-A', profilePic: 'https://placehold.co/100x100/3F51B5/FFFFFF?text=AS' },
+            { id: 5, username: 'siswa2', password: 'password', role: 'siswa', name: 'Citra Lestari', class: '10-A', profilePic: 'https://placehold.co/100x100/9C27B0/FFFFFF?text=CL' },
+            { id: 6, username: 'siswa3', password: 'password', role: 'siswa', name: 'Doni Firmansyah', class: '10-B', profilePic: 'https://placehold.co/100x100/00BCD4/FFFFFF?text=DF' },
+            { id: 7, username: 'siswa4', password: 'password', role: 'siswa', name: 'Eka Putri', class: '10-B', profilePic: 'https://placehold.co/100x100/FF9800/FFFFFF?text=EP' }
+        ];
+        this.attendanceRecords = [];
+        this.currentUser = null;
+        this.selfieStream = null;
+        this.currentAttendanceType = null;
+        this.init();
+    }
+
+    AttendanceApp.prototype.init = function() {
+        this.initTheme();
+        this.checkAuth();
+        this.addEventListeners();
+        document.getElementById('filter-date').value = this.getTodayDate();
+    };
+
+    AttendanceApp.prototype.initTheme = function() {
+        var themeToggle = document.getElementById('theme-toggle');
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            themeToggle.checked = true;
+        } else {
+            document.documentElement.classList.remove('dark');
+            themeToggle.checked = false;
+        }
+    };
+
+    AttendanceApp.prototype.checkAuth = function() {
+        var userData = sessionStorage.getItem('currentUser');
+        if (userData) {
+            this.currentUser = JSON.parse(userData);
+            this.showView('main-app');
+            this.renderDashboard();
+        } else {
+            this.showView('login-view');
+        }
+    };
+
+    AttendanceApp.prototype.addEventListeners = function() {
+        var self = this;
+        document.getElementById('login-form').addEventListener('submit', function(e) { self.handleLogin(e); });
+        document.getElementById('register-form').addEventListener('submit', function(e) { self.handleRegister(e); });
+        document.getElementById('show-register-link').addEventListener('click', function(e) { e.preventDefault(); self.showView('register-view'); });
+        document.getElementById('show-login-link').addEventListener('click', function(e) { e.preventDefault(); self.showView('login-view'); });
+        document.getElementById('logout-btn').addEventListener('click', function() { self.handleLogout(); });
+        document.getElementById('hadir-btn').addEventListener('click', function() { self.handleAttendance('check-in'); });
+        document.getElementById('check-out-btn').addEventListener('click', function() { self.handleAttendance('check-out'); });
+        document.getElementById('izin-btn').addEventListener('click', function() { self.openPermissionModal('Izin'); });
+        document.getElementById('sakit-btn').addEventListener('click', function() { self.openPermissionModal('Sakit'); });
+        document.getElementById('izin-sakit-form').addEventListener('submit', function(e) { self.submitIzinSakit(e); });
+        document.getElementById('capture-selfie-btn').addEventListener('click', function() { self.captureSelfie(); });
+        document.getElementById('filter-date').addEventListener('change', function() { self.renderWaliKelasDashboard(); });
+        document.getElementById('export-csv-btn').addEventListener('click', function() { self.exportToCSV(); });
+        document.getElementById('export-pdf-btn').addEventListener('click', function() { self.exportToPDF(); });
+        document.getElementById('edit-attendance-form').addEventListener('submit', function(e) { self.handleUpdateAttendance(e); });
+        document.getElementById('add-user-btn').addEventListener('click', function() { self.openUserForm(); });
+        document.getElementById('user-form').addEventListener('submit', function(e) { self.handleUserFormSubmit(e); });
+        document.getElementById('user-role').addEventListener('change', function(e) { self.toggleUserClassInput(e.target.value); });
+        document.getElementById('register-role').addEventListener('change', function(e) { self.toggleRegisterClassInput(e.target.value); });
+        document.getElementById('theme-toggle').addEventListener('change', this.toggleTheme);
+    };
+
+    AttendanceApp.prototype.toggleTheme = function() {
+        if (this.checked) {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
+        }
+    };
+
+    AttendanceApp.prototype.showView = function(viewId) {
+         document.querySelectorAll('#app > .view, #main-app').forEach(function(view) {
+             view.classList.add('hidden');
+             view.classList.remove('active-view');
+         });
+         
+         if (viewId === 'main-app') {
+            document.getElementById('main-app').classList.remove('hidden');
+         } else if (viewId.includes('dashboard')) {
+            document.getElementById('main-app').classList.remove('hidden');
+            var dashboardView = document.getElementById(viewId);
+            if(dashboardView) {
+                dashboardView.classList.add('active-view');
+                dashboardView.classList.remove('hidden');
+            }
+         } else {
+            document.getElementById('main-app').classList.add('hidden');
+            var activeView = document.getElementById(viewId);
+            if (activeView) {
+                activeView.classList.add('active-view');
+                activeView.classList.remove('hidden');
+            }
+         }
+    };
+    
+    AttendanceApp.prototype.renderDashboard = function() {
+        if (!this.currentUser) return;
+        var userInfoEl = document.getElementById('user-info');
+        userInfoEl.textContent = 'Selamat datang, ' + this.currentUser.name + ' | Role: ' + this.currentUser.role;
+        document.getElementById('header-profile-pic').src = this.currentUser.profilePic;
+
+        switch (this.currentUser.role) {
+            case 'siswa':
+                this.showView('siswa-dashboard');
+                this.renderSiswaDashboard();
+                break;
+            case 'walikelas':
+                this.showView('walikelas-dashboard');
+                this.renderWaliKelasDashboard();
+                break;
+            case 'admin':
+                this.showView('admin-dashboard');
+                this.renderAdminDashboard();
+                break;
+        }
+    };
+
+    AttendanceApp.prototype.handleLogin = function(e) {
+        e.preventDefault();
+        var username = document.getElementById('username').value;
+        var password = document.getElementById('password').value;
+        var loginError = document.getElementById('login-error');
+        
+        var user = this.users.find(function(u) {
+            return u.username === username && u.password === password;
+        });
+        
+        if (user) {
+            this.currentUser = user;
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            loginError.classList.add('hidden');
+            this.showView('main-app');
+            this.renderDashboard();
+        } else {
+            loginError.textContent = 'Username atau password salah.';
+            loginError.classList.remove('hidden');
+        }
+    };
+
+    AttendanceApp.prototype.handleRegister = function(e) {
+        e.preventDefault();
+        var self = this;
+        var name = document.getElementById('register-name').value;
+        var username = document.getElementById('register-username').value;
+        var password = document.getElementById('register-password').value;
+        var role = document.getElementById('register-role').value;
+        var className = document.getElementById('register-class').value;
+        var errorDiv = document.getElementById('register-error');
+        var successDiv = document.getElementById('register-success');
+
+        errorDiv.classList.add('hidden');
+        successDiv.classList.add('hidden');
+
+        if (this.users.some(function(u) { return u.username === username; })) {
+            errorDiv.textContent = 'Username sudah digunakan. Silakan pilih username lain.';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+        
+        var maxId = this.users.length > 0 ? Math.max.apply(null, this.users.map(function(u) { return u.id; })) : 0;
+        var initials = name.split(' ').map(function(n) { return n[0]; }).join('').substring(0,2).toUpperCase();
+
+        var newUser = {
+            id: maxId + 1,
+            name: name,
+            username: username,
+            password: password,
+            role: role,
+            profilePic: 'https://placehold.co/100x100/cccccc/000000?text=' + initials,
+        };
+
+        if (role === 'siswa') {
+            newUser.class = className;
+        } else if (role === 'walikelas') {
+            newUser.homeroomClass = className;
+        }
+
+        this.users.push(newUser);
+        
+        successDiv.textContent = 'Pendaftaran berhasil! Anda akan diarahkan ke halaman login.';
+        successDiv.classList.remove('hidden');
+        document.getElementById('register-form').reset();
+
+        setTimeout(function() {
+            self.showView('login-view');
+            successDiv.classList.add('hidden');
+        }, 2000);
+    };
+
+    AttendanceApp.prototype.handleLogout = function() {
+        this.currentUser = null;
+        sessionStorage.removeItem('currentUser');
+        this.stopSelfieCamera(); // Make sure to stop camera on logout
+        this.showView('login-view');
+        document.querySelectorAll('#main-app .view').forEach(function(v) {
+            v.classList.remove('active-view');
+        });
+    };
+
+    AttendanceApp.prototype.openPermissionModal = function(type) {
+        document.getElementById('izin-status').value = type;
+        this.openModal('izin-sakit-modal');
+    };
+
+    AttendanceApp.prototype.handleAttendance = function(type) {
+        this.currentAttendanceType = type; // 'check-in' or 'check-out'
+        this.openSelfieCamera();
+    };
+    
+    AttendanceApp.prototype.openSelfieCamera = function() {
+        var self = this;
+        var video = document.getElementById('selfie-video');
+        var errorEl = document.getElementById('selfie-error');
+        errorEl.classList.add('hidden');
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+            .then(function(stream) {
+                self.selfieStream = stream;
+                video.srcObject = stream;
+                self.openModal('selfie-modal');
+            })
+            .catch(function(err) {
+                console.error("Error accessing camera: ", err);
+                errorEl.textContent = "Tidak dapat mengakses kamera. Pastikan Anda memberikan izin.";
+                errorEl.classList.remove('hidden');
+            });
+        } else {
+             errorEl.textContent = "Browser Anda tidak mendukung akses kamera.";
+             errorEl.classList.remove('hidden');
+        }
+    };
+
+    AttendanceApp.prototype.captureSelfie = function() {
+        var video = document.getElementById('selfie-video');
+        var canvas = document.getElementById('selfie-canvas');
+        var context = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        var selfieDataUrl = canvas.toDataURL('image/jpeg');
+        this.stopSelfieCamera();
+        this.closeModal('selfie-modal');
+        this.recordAttendance(selfieDataUrl);
+    };
+
+    AttendanceApp.prototype.stopSelfieCamera = function() {
+        if (this.selfieStream) {
+            this.selfieStream.getTracks().forEach(function(track) {
+                track.stop();
+            });
+            this.selfieStream = null;
+        }
+    };
+    
+    AttendanceApp.prototype.recordAttendance = function(selfieData) {
+        var self = this;
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                var location = { lat: position.coords.latitude, lon: position.coords.longitude };
+                self._saveAttendance(location, selfieData);
+            },
+            function(error) {
+                console.warn("GPS Gagal: ", error.message);
+                alert("Tidak bisa mendapatkan lokasi, presensi akan dicatat tanpa data lokasi.");
+                self._saveAttendance(null, selfieData);
+            }
+        );
+    };
+
+    AttendanceApp.prototype._saveAttendance = function(location, selfieData) {
+        var now = new Date();
+        var today = this.getTodayDate();
+        var currentTime = now.toTimeString().split(' ')[0];
+        var recordId = this.attendanceRecords.length > 0 ? Math.max.apply(null, this.attendanceRecords.map(function(r) { return r.recordId; })) + 1 : 1;
+        
+        if (this.currentAttendanceType === 'check-in') {
+            var newRecord = {
+                recordId: recordId,
+                studentId: this.currentUser.id,
+                date: today,
+                checkInTime: currentTime,
+                checkOutTime: null,
+                status: 'Hadir',
+                reason: '',
+                checkInLocation: location,
+                checkOutLocation: null,
+                checkInSelfie: selfieData,
+                checkOutSelfie: null
+            };
+            this.attendanceRecords.push(newRecord);
+        } else if (this.currentAttendanceType === 'check-out') {
+            var record = this.attendanceRecords.find(function(r) {
+                return r.studentId === this.currentUser.id && r.date === today;
+            }, this);
+            if (record) {
+                record.checkOutTime = currentTime;
+                record.checkOutLocation = location;
+                record.checkOutSelfie = selfieData;
+            }
+        }
+        this.renderSiswaDashboard();
+    };
+
+    AttendanceApp.prototype.submitIzinSakit = function(e) {
+        e.preventDefault();
+        var status = document.getElementById('izin-status').value;
+        var reason = document.getElementById('izin-reason').value;
+        var recordId = this.attendanceRecords.length > 0 ? Math.max.apply(null, this.attendanceRecords.map(function(r) { return r.recordId; })) + 1 : 1;
+
+        var newRecord = {
+            recordId: recordId,
+            studentId: this.currentUser.id,
+            date: this.getTodayDate(),
+            checkInTime: null,
+            checkOutTime: null,
+            status: status,
+            reason: reason,
+            checkInLocation: null,
+            checkOutLocation: null,
+            checkInSelfie: null,
+            checkOutSelfie: null
+        };
+        this.attendanceRecords.push(newRecord);
+        this.closeModal('izin-sakit-modal');
+        e.target.reset();
+        this.renderSiswaDashboard();
+    };
+
+    AttendanceApp.prototype.renderSiswaDashboard = function() {
+        var self = this;
+        var today = this.getTodayDate();
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        var todaysRecord = this.attendanceRecords.find(function(rec) {
+            return rec.studentId === self.currentUser.id && rec.date === today;
+        });
+
+        var attendanceActionsContainer = document.getElementById('attendance-actions-container');
+        var checkoutActionContainer = document.getElementById('checkout-action-container');
+        var checkInMsg = document.getElementById('check-in-message');
+
+        // Reset view
+        attendanceActionsContainer.classList.add('hidden');
+        checkoutActionContainer.classList.add('hidden');
+        checkInMsg.textContent = '';
+        
+        if (todaysRecord) {
+            // A record for today exists, hide the initial action buttons
+            if (todaysRecord.status !== 'Hadir') { 
+                 checkInMsg.textContent = 'Anda tercatat ' + todaysRecord.status + ' hari ini. Keterangan: ' + todaysRecord.reason;
+            } else { 
+                if (todaysRecord.checkInTime && !todaysRecord.checkOutTime) {
+                    // Already checked in, show check-out button
+                    checkoutActionContainer.classList.remove('hidden');
+                    checkInMsg.textContent = 'Anda sudah check-in pada jam ' + todaysRecord.checkInTime + '. Jangan lupa check-out.';
+                } else if (todaysRecord.checkInTime && todaysRecord.checkOutTime) {
+                    // Attendance is complete for the day
+                    checkInMsg.textContent = 'Anda sudah check-in dan check-out hari ini.';
+                }
+            }
+        } else {
+            // No record for today, show initial action buttons
+            attendanceActionsContainer.classList.remove('hidden');
+        }
+
+        var reminder = document.getElementById('attendance-reminder');
+        var now = new Date();
+        if (!todaysRecord && now.getHours() >= 8) {
+            reminder.classList.remove('hidden');
+        } else {
+            reminder.classList.add('hidden');
+        }
+
+        this.renderSiswaHistory();
+        this.renderSiswaStats();
+    };
+    
+    AttendanceApp.prototype.renderSiswaHistory = function() {
+        var self = this;
+        var historyTable = document.getElementById('siswa-history-table');
+        var studentRecords = this.attendanceRecords.filter(function(rec) {
+            return rec.studentId === self.currentUser.id;
+        }).sort(function(a, b) { return new Date(b.date + ' ' + (b.checkInTime || '')) - new Date(a.date + ' ' + (a.checkInTime || '')); });
+
+        historyTable.innerHTML = studentRecords.length ? studentRecords.map(function(rec) {
+            return (
+                '<tr class="border-b dark:border-gray-700">' +
+                '    <td class="py-2 px-4">' + rec.date + '</td>' +
+                '    <td class="py-2 px-4">' + (rec.checkInTime || '-') + '</td>' +
+                '    <td class="py-2 px-4">' + (rec.checkOutTime || '-') + '</td>' +
+                '    <td class="py-2 px-4"><span class="px-2 py-1 text-xs font-medium rounded-full ' + self.getStatusColor(rec.status) + '">' + rec.status + '</span></td>' +
+                '    <td class="py-2 px-4"><button class="text-blue-600 dark:text-blue-400 hover:underline" onclick="app.showAttendanceDetail(' + rec.recordId + ')">Detail</button></td>' +
+                '</tr>'
+            );
+        }).join('') : '<tr><td colspan="5" class="text-center py-4">Belum ada riwayat presensi.</td></tr>';
+    };
+
+    AttendanceApp.prototype.showAttendanceDetail = function(recordId) {
+        var record = this.attendanceRecords.find(function(r) { return r.recordId === recordId; });
+        if (!record) return;
+
+        var contentEl = document.getElementById('detail-content');
+        var checkInMapUrl = record.checkInLocation ? 'https://maps.google.com/maps?q=' + record.checkInLocation.lat + ',' + record.checkInLocation.lon + '&hl=es;z=14&amp;output=embed' : null;
+        var checkOutMapUrl = record.checkOutLocation ? 'https://maps.google.com/maps?q=' + record.checkOutLocation.lat + ',' + record.checkOutLocation.lon + '&hl=es;z=14&amp;output=embed' : null;
+        
+        var checkInMap = checkInMapUrl ? '<iframe class="w-full h-40 rounded-lg mt-2" src="' + checkInMapUrl + '"></iframe>' : '<p class="mt-2 text-sm text-gray-500">Lokasi tidak tercatat.</p>';
+        var checkOutMap = checkOutMapUrl ? '<iframe class="w-full h-40 rounded-lg mt-2" src="' + checkOutMapUrl + '"></iframe>' : '<p class="mt-2 text-sm text-gray-500">Lokasi tidak tercatat.</p>';
+        
+        var html = '<p><strong>Tanggal:</strong> ' + record.date + '</p>' +
+                   '<p><strong>Status:</strong> ' + record.status + '</p>' +
+                   (record.reason ? '<p><strong>Keterangan:</strong> ' + record.reason + '</p>' : '') +
+                   '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">' +
+                   '  <div>' +
+                   '    <h4 class="font-bold">Check-in: ' + (record.checkInTime || '-') + '</h4>' +
+                   (record.checkInSelfie ? '<img src="' + record.checkInSelfie + '" class="w-full rounded-lg mt-2">' : '<p class="mt-2 text-sm text-gray-500">Tidak ada selfie.</p>') +
+                   checkInMap +
+                   '  </div>' +
+                   '  <div>' +
+                   '    <h4 class="font-bold">Check-out: ' + (record.checkOutTime || '-') + '</h4>' +
+                   (record.checkOutSelfie ? '<img src="' + record.checkOutSelfie + '" class="w-full rounded-lg mt-2">' : '<p class="mt-2 text-sm text-gray-500">Tidak ada selfie.</p>') +
+                   checkOutMap +
+                   '  </div>' +
+                   '</div>';
+
+        contentEl.innerHTML = html;
+        this.openModal('detail-modal');
+    };
+
+    AttendanceApp.prototype.renderWaliKelasDashboard = function() {
+        var self = this;
+        var tableBody = document.getElementById('walikelas-rekap-table');
+        var filterDate = document.getElementById('filter-date').value;
+
+        var classStudents = this.users.filter(function(u) {
+            return u.role === 'siswa' && u.class === self.currentUser.homeroomClass;
+        });
+        
+        var displayRecords = [];
+
+        classStudents.forEach(function(student) {
+            var record = self.attendanceRecords.find(function(r) {
+                return r.studentId === student.id && r.date === filterDate;
+            });
+            if (record) {
+                var newRec = {};
+                for (var key in record) { newRec[key] = record[key]; }
+                newRec.studentName = student.name;
+                displayRecords.push(newRec);
+            } else {
+                displayRecords.push({
+                    recordId: 'alfa-' + student.id + '-' + filterDate, studentId: student.id, studentName: student.name,
+                    date: filterDate, checkInTime: '-', checkOutTime: '-', status: 'Alfa', reason: 'Tidak ada data',
+                });
+            }
+        });
+
+        tableBody.innerHTML = displayRecords.length ? displayRecords.map(function(rec) {
+             var detailButton = (rec.status !== 'Alfa') ? '<button class="text-gray-600 dark:text-gray-400 hover:underline ml-2" onclick="app.showAttendanceDetail(' + rec.recordId + ')">Detail</button>' : '';
+             return (
+                '<tr class="border-b dark:border-gray-700">' +
+                '    <td class="py-2 px-4">' + rec.studentName + '</td>' +
+                '    <td class="py-2 px-4">' + (rec.checkInTime || '-') + '</td>' +
+                '    <td class="py-2 px-4">' + (rec.checkOutTime || '-') + '</td>' +
+                '    <td class="py-2 px-4"><span class="px-2 py-1 text-xs font-medium rounded-full ' + self.getStatusColor(rec.status) + '">' + rec.status + '</span></td>' +
+                '    <td class="py-2 px-4">' +
+                '        <button class="text-blue-600 dark:text-blue-400 hover:underline" onclick="app.openEditAttendanceModal(\'' + rec.recordId + '\')">Edit</button>' +
+                         detailButton +
+                '    </td>' +
+                '</tr>'
+             );
+        }).join('') : '<tr><td colspan="5" class="text-center py-4">Tidak ada data untuk tanggal ini.</td></tr>';
+        
+        this.renderWaliKelasStats();
+    };
+    
+    AttendanceApp.prototype.renderSiswaStats = function() {
+        var self = this;
+        var currentMonth = new Date().getMonth();
+        var currentYear = new Date().getFullYear();
+
+        var studentRecordsThisMonth = this.attendanceRecords.filter(function(rec) {
+            var recDate = new Date(rec.date);
+            return rec.studentId === self.currentUser.id &&
+                   recDate.getMonth() === currentMonth &&
+                   recDate.getFullYear() === currentYear;
+        });
+
+        var hadirCount = studentRecordsThisMonth.filter(function(r) { return r.status === 'Hadir'; }).length;
+        var izinCount = studentRecordsThisMonth.filter(function(r) { return r.status === 'Izin'; }).length;
+        var sakitCount = studentRecordsThisMonth.filter(function(r) { return r.status === 'Sakit'; }).length;
+
+        document.getElementById('stat-hadir').textContent = hadirCount;
+        document.getElementById('stat-izin').textContent = izinCount;
+        document.getElementById('stat-sakit').textContent = sakitCount;
+    };
+
+     AttendanceApp.prototype.renderWaliKelasStats = function() {
+        var self = this;
+        var filterDate = document.getElementById('filter-date').value;
+        var classStudents = this.users.filter(function(u) {
+            return u.role === 'siswa' && u.class === self.currentUser.homeroomClass;
+        });
+
+        var presentCount = classStudents.filter(function(student) {
+            return self.attendanceRecords.some(function(rec) {
+                return rec.studentId === student.id && rec.date === filterDate && (rec.status === 'Hadir');
+            });
+        }).length;
+
+        var totalStudents = classStudents.length;
+        var percentage = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) : 0;
+
+        document.getElementById('stat-class-total').textContent = totalStudents;
+        document.getElementById('stat-class-present').textContent = presentCount;
+        document.getElementById('stat-class-percentage').textContent = percentage + '%';
+    };
+    
+    AttendanceApp.prototype.openEditAttendanceModal = function(recordId) {
+        var record;
+        var studentName;
+        var self = this;
+
+        if (String(recordId).startsWith('alfa-')) {
+            var parts = recordId.split('-');
+            var studentId = parseInt(parts[1], 10);
+            var date = parts[2];
+            var student = self.users.find(function(u) { return u.id === studentId; });
+            record = { recordId: recordId, studentId: studentId, date: date, status: 'Alfa', reason: '' };
+            studentName = student.name;
+        } else {
+            record = self.attendanceRecords.find(function(r) { return r.recordId == recordId; });
+            if (!record) return;
+            studentName = self.users.find(function(u) { return u.id === record.studentId; }).name;
+        }
+        
+        document.getElementById('edit-record-id').value = record.recordId;
+        document.getElementById('edit-student-name').textContent = studentName;
+        document.getElementById('edit-record-date').textContent = record.date;
+        document.getElementById('edit-status').value = record.status;
+        document.getElementById('edit-reason').value = record.reason || '';
+        this.openModal('edit-attendance-modal');
+    };
+
+    AttendanceApp.prototype.handleUpdateAttendance = function(e) {
+        e.preventDefault();
+        var recordId = document.getElementById('edit-record-id').value;
+        var newStatus = document.getElementById('edit-status').value;
+        var newReason = document.getElementById('edit-reason').value;
+
+        if (String(recordId).startsWith('alfa-')) {
+             var parts = recordId.split('-');
+             var studentId = parseInt(parts[1], 10);
+             var date = parts[2];
+             var newRecordId = this.attendanceRecords.length > 0 ? Math.max.apply(null, this.attendanceRecords.map(function(r){return r.recordId;})) + 1 : 1;
+             var newRecord = {
+                recordId: newRecordId,
+                studentId: studentId,
+                date: date, 
+                status: newStatus, 
+                reason: newReason,
+                checkInTime: newStatus === 'Hadir' ? new Date().toTimeString().split(' ')[0] : null,
+                checkOutTime: null, checkInLocation: null, checkOutLocation: null, checkInSelfie: null, checkOutSelfie: null
+            };
+            this.attendanceRecords.push(newRecord);
+        } else {
+            var recordIndex = this.attendanceRecords.findIndex(function(r) { return r.recordId == recordId; });
+            if (recordIndex > -1) {
+                this.attendanceRecords[recordIndex].status = newStatus;
+                this.attendanceRecords[recordIndex].reason = newReason;
+            }
+        }
+        
+        this.closeModal('edit-attendance-modal');
+        this.renderWaliKelasDashboard();
+    };
+
+    AttendanceApp.prototype.exportToCSV = function() {
+        var filterDate = document.getElementById('filter-date').value;
+        var records = this.getWaliKelasRecords(filterDate);
+        
+        var csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Nama Siswa,Tanggal,Check-in,Check-out,Status,Keterangan\r\n";
+        records.forEach(function(rec) {
+            csvContent += [rec.studentName, rec.date, rec.checkInTime || '-', rec.checkOutTime || '-', rec.status, (rec.reason || '').replace(/,/g, '')].join(",") + "\r\n";
+        });
+
+        var encodedUri = encodeURI(csvContent);
+        var link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", 'laporan_absensi_' + this.currentUser.homeroomClass + '_' + filterDate + '.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    AttendanceApp.prototype.exportToPDF = function() {
+        var jsPDF = window.jspdf.jsPDF;
+        var doc = new jsPDF();
+        
+        var filterDate = document.getElementById('filter-date').value;
+        var records = this.getWaliKelasRecords(filterDate);
+
+        doc.text('Laporan Absensi Kelas ' + this.currentUser.homeroomClass, 14, 16);
+        doc.text('Tanggal: ' + filterDate, 14, 22);
+
+        doc.autoTable({
+            startY: 30,
+            head: [['Nama Siswa', 'Check-in', 'Check-out', 'Status', 'Keterangan']],
+            body: records.map(function(rec) {
+                return [rec.studentName, rec.checkInTime || '-', rec.checkOutTime || '-', rec.status, rec.reason || '-'];
+            }),
+        });
+        
+        doc.save('laporan_absensi_' + this.currentUser.homeroomClass + '_' + filterDate + '.pdf');
+    };
+
+    AttendanceApp.prototype.getWaliKelasRecords = function(date) {
+        var self = this;
+        var classStudents = this.users.filter(function(u) {
+            return u.role === 'siswa' && u.class === self.currentUser.homeroomClass;
+        });
+        var records = [];
+        classStudents.forEach(function(student) {
+            var record = self.attendanceRecords.find(function(r) { return r.studentId === student.id && r.date === date; });
+            if(record) {
+                var newRec = {};
+                for (var key in record) { newRec[key] = record[key]; }
+                newRec.studentName = student.name;
+                records.push(newRec);
+            } else {
+                records.push({ studentName: student.name, date: date, checkInTime: '-', checkOutTime: '-', status: 'Alfa', reason: 'Tidak ada data' });
+            }
+        });
+        return records;
+    };
+
+    AttendanceApp.prototype.renderAdminDashboard = function() {
+        var userTable = document.getElementById('admin-user-table');
+        userTable.innerHTML = this.users.map(function(user) {
+            return (
+                '<tr class="border-b dark:border-gray-700">' +
+                '    <td class="py-2 px-4 flex items-center"><img src="' + user.profilePic + '" class="w-8 h-8 rounded-full mr-3">' + user.name + '</td>' +
+                '    <td class="py-2 px-4">' + user.username + '</td>' +
+                '    <td class="py-2 px-4">' + user.role + '</td>' +
+                '    <td class="py-2 px-4">' + (user.class || user.homeroomClass || '-') + '</td>' +
+                '    <td class="py-2 px-4">' +
+                '        <button class="text-blue-600 dark:text-blue-400 hover:underline" onclick="app.openUserForm(' + user.id + ')">Edit</button>' +
+                '        <button class="text-red-600 dark:text-red-400 hover:underline ml-2" onclick="app.deleteUser(' + user.id + ')">Hapus</button>' +
+                '    </td>' +
+                '</tr>'
+            );
+        }).join('');
+        this.renderAdminStats();
+    };
+    
+    AttendanceApp.prototype.renderAdminStats = function() {
+        var totalUsers = this.users.length;
+        var totalStudents = this.users.filter(function(u) { return u.role === 'siswa'; }).length;
+        var totalTeachers = this.users.filter(function(u) { return u.role === 'walikelas'; }).length;
+
+        document.getElementById('stat-total-users').textContent = totalUsers;
+        document.getElementById('stat-total-students').textContent = totalStudents;
+        document.getElementById('stat-total-teachers').textContent = totalTeachers;
+    };
+    
+    AttendanceApp.prototype.openUserForm = function(userId) {
+        if (typeof userId === 'undefined') { userId = null; }
+        var form = document.getElementById('user-form');
+        form.reset();
+        document.getElementById('user-form-title').textContent = userId ? 'Edit Pengguna' : 'Tambah Pengguna';
+        document.getElementById('user-id').value = userId || '';
+        
+        if (userId) {
+            var user = this.users.find(function(u) { return u.id === userId; });
+            document.getElementById('user-name').value = user.name;
+            document.getElementById('user-username').value = user.username;
+            document.getElementById('user-role').value = user.role;
+            var classInput = user.role === 'siswa' ? user.class : (user.role === 'walikelas' ? user.homeroomClass : '');
+            document.getElementById('user-class').value = classInput;
+        }
+        this.toggleUserClassInput(document.getElementById('user-role').value);
+        this.openModal('user-form-modal');
+    };
+    
+    AttendanceApp.prototype.handleUserFormSubmit = function(e) {
+        e.preventDefault();
+        var userId = document.getElementById('user-id').value;
+        var userData = {
+            name: document.getElementById('user-name').value,
+            username: document.getElementById('user-username').value,
+            password: document.getElementById('user-password').value,
+            role: document.getElementById('user-role').value,
+            class: document.getElementById('user-class').value,
+        };
+
+        if (userId) { // Edit
+            var userIndex = this.users.findIndex(function(u) { return u.id == userId; });
+            if (userIndex > -1) {
+                this.users[userIndex].name = userData.name;
+                this.users[userIndex].username = userData.username;
+                if (userData.password) this.users[userIndex].password = userData.password;
+                this.users[userIndex].role = userData.role;
+                if(userData.role === 'siswa') this.users[userIndex].class = userData.class;
+                if(userData.role === 'walikelas') this.users[userIndex].homeroomClass = userData.class;
+            }
+        } else { // Add
+             var maxId = this.users.length > 0 ? Math.max.apply(null, this.users.map(function(u) { return u.id; })) : 0;
+             var initials = userData.name.split(' ').map(function(n) { return n[0]; }).join('').substring(0,2).toUpperCase();
+             var newUser = {
+                id: maxId + 1,
+                name: userData.name,
+                username: userData.username,
+                password: userData.password || 'password',
+                role: userData.role,
+                profilePic: 'https://placehold.co/100x100/cccccc/000000?text=' + initials
+            };
+            if(userData.role === 'siswa') newUser.class = userData.class;
+            if(userData.role === 'walikelas') newUser.homeroomClass = userData.class;
+            this.users.push(newUser);
+        }
+        this.closeModal('user-form-modal');
+        this.renderAdminDashboard();
+    };
+
+    AttendanceApp.prototype.deleteUser = function(userId) {
+        if (confirm('Apakah Anda yakin ingin menghapus pengguna ini?')) {
+            this.users = this.users.filter(function(u) { return u.id !== userId; });
+            this.renderAdminDashboard();
+        }
+    };
+    
+    AttendanceApp.prototype.toggleUserClassInput = function(role) {
+        var container = document.getElementById('user-class-container');
+        var label = container.querySelector('label');
+        if (role === 'siswa') {
+            container.style.display = 'block';
+            label.textContent = 'Kelas';
+        } else if (role === 'walikelas') {
+            container.style.display = 'block';
+            label.textContent = 'Kelas Wali';
+        } else {
+            container.style.display = 'none';
+        }
+    };
+
+    AttendanceApp.prototype.toggleRegisterClassInput = function(role) {
+        var container = document.getElementById('register-class-container');
+        var label = container.querySelector('label');
+         if (role === 'siswa') {
+            label.textContent = 'Kelas';
+        } else if (role === 'walikelas') {
+            label.textContent = 'Kelas Wali';
+        }
+    };
+
+    AttendanceApp.prototype.getTodayDate = function() {
+        var today = new Date();
+        var year = today.getFullYear();
+        var month = String(today.getMonth() + 1).padStart(2, '0');
+        var day = String(today.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    };
+    
+    AttendanceApp.prototype.getStatusColor = function(status) {
+        switch (status) {
+            case 'Hadir': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+            case 'Izin': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+            case 'Sakit': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+            case 'Alfa': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+            default: return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
+        }
+    };
+    
+    AttendanceApp.prototype.openModal = function(modalId) {
+        document.getElementById('modal-container').classList.remove('hidden');
+        document.getElementById(modalId).classList.remove('hidden');
+    };
+
+    AttendanceApp.prototype.closeModal = function(modalId) {
+        if (modalId === 'selfie-modal') this.stopSelfieCamera();
+        document.getElementById(modalId).classList.add('hidden');
+        var anyModalOpen = document.querySelector('.modal-backdrop:not(.hidden)');
+        if (!anyModalOpen) {
+            document.getElementById('modal-container').classList.add('hidden');
+        }
+    };
+    
+    var app = new AttendanceApp();
+    </script>
+</body>
+</html>
+
